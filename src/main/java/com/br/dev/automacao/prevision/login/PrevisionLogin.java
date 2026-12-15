@@ -13,6 +13,16 @@ public class PrevisionLogin {
         Locator botaoAvancar = aba.locator("button:has-text('Avançar')");
         Locator botaoEntrar = aba.locator("button:has-text('Entrar')");
 
+        Locator areaLogada = aba.locator("span.project-name").first();
+
+        aba.waitForCondition(() ->
+                areaLogada.isVisible() || inputEmail.isVisible() || inputSenha.isVisible()
+        );
+
+        if (areaLogada.isVisible()) {
+            return;
+        }
+
         boolean apareceu;
 
         try {
