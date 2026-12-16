@@ -8,6 +8,8 @@ import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 
 import java.nio.file.Path;
+import java.util.Iterator;
+import java.util.List;
 
 public class ExportarRelatorioObra {
     public void abrirRelatorio(Page aba) {
@@ -15,13 +17,16 @@ public class ExportarRelatorioObra {
 
         boolean apareceu;
 
-        Locator obraRelatorio = aba.locator("span.project-name")
-                .filter(new Locator.FilterOptions().setHasText("SP - 6054 -"));
+        Locator obraRelatorio = aba.locator("span.custom-card-title").filter(new Locator.FilterOptions().setHasText("Obra"));
+        Locator obraLocator = aba.locator("span[data-cy='project-card-name']");
         Locator botaoMenu = aba.locator("button:has(i.mdi-menu)");
         Locator exportar = aba.locator("[data-cy='feature-newActivitiesExport']");
         Locator dataReferencia = aba.getByLabel("Data de referência");
         Locator botaoExportar = aba.getByRole(AriaRole.BUTTON,
                 new Page.GetByRoleOptions().setName("Exportar").setExact(true));
+        Locator botaoVoltar = aba.locator("button:has(i.mdi-backburger)");
+        Locator botaoFechar = aba.locator("button.v-app-bar__nav-icon:has(i.mdi-close)");
+        Locator voltarHome = aba.locator("div.row.pt-1.flex-column > a[href='/app/home']");
 
         try {
             obraRelatorio.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
@@ -35,49 +40,104 @@ public class ExportarRelatorioObra {
             obraRelatorio.click();
 
             try {
-                botaoMenu.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                obraLocator.first().waitFor(new Locator.WaitForOptions().setTimeout(25_000));
                 apareceu = true;
             } catch (TimeoutError error) {
                 apareceu = false;
-                throw new TimeoutError("Botão do menu não encontrado.", error);
+                throw new TimeoutError("Card da obra não localizado.", error);
             }
 
             if (apareceu) {
-                botaoMenu.click();
+                List<Locator> obras = aba.locator("span[data-cy='project-card-name']").all();
+                Iterator<Locator> iterator = obras.iterator();
 
-                try {
-                    exportar.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
-                    apareceu = true;
-                } catch (TimeoutError error) {
-                    apareceu = false;
-                    throw new TimeoutError("Botão exportar não encontrado.", error);
-                }
-
-                if (apareceu) {
-                    exportar.click();
+                while (iterator.hasNext()) {
+                    Locator obra = iterator.next();
+                    obra.click();
 
                     try {
-                        dataReferencia.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                        botaoMenu.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
                         apareceu = true;
                     } catch (TimeoutError error) {
                         apareceu = false;
-                        throw new TimeoutError("Data de referencia não encontrado.", error);
+                        throw new TimeoutError("Botão do menu não encontrado.", error);
                     }
 
                     if (apareceu) {
-                        ajustarCaixa(aba, "Pacote de trabalho", true);
-                        ajustarCaixa(aba, "Serviço", false);
-                        ajustarCaixa(aba, "Grupo de replicação", true);
-                        ajustarCaixa(aba, "Lote", true);
-                        ajustarCaixa(aba, "Nível de atividade", false);
-                        ajustarCaixa(aba, "Avanço físico (%)", true);
-                        ajustarCaixa(aba, "Datas atuais", true);
-                        ajustarCaixa(aba, "Custo vinculado", true);
+                        botaoMenu.click();
 
-                        Download download = aba.waitForDownload(() -> botaoExportar.click());
-                        Path destino = downloadRelatorio.pastaParaArquivos().resolve(download.suggestedFilename());
-                        download.saveAs(destino);
-                        aba.pause();
+                        try {
+                            exportar.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                            apareceu = true;
+                        } catch (TimeoutError error) {
+                            apareceu = false;
+                            throw new TimeoutError("Botão exportar não encontrado.", error);
+                        }
+
+                        if (apareceu) {
+                            exportar.click();
+
+                            try {
+                                dataReferencia.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                                apareceu = true;
+                            } catch (TimeoutError error) {
+                                apareceu = false;
+                                throw new TimeoutError("Data de referencia não encontrado.", error);
+                            }
+
+                            if (apareceu) {
+                                ajustarCaixa(aba, "Pacote de trabalho", true);
+                                ajustarCaixa(aba, "Serviço", false);
+                                ajustarCaixa(aba, "Grupo de replicação", true);
+                                ajustarCaixa(aba, "Lote", true);
+                                ajustarCaixa(aba, "Nível de atividade", false);
+                                ajustarCaixa(aba, "Avanço físico (%)", true);
+                                ajustarCaixa(aba, "Datas atuais", true);
+                                ajustarCaixa(aba, "Custo vinculado", true);
+
+                                Download download = aba.waitForDownload(() -> botaoExportar.click());
+                                Path destino = downloadRelatorio.pastaParaArquivos().resolve(download.suggestedFilename());
+                                download.saveAs(destino);
+
+                                if (iterator.hasNext()) {
+                                    botaoVoltar.click();
+                                    botaoFechar.click();
+
+                                    try {
+                                        voltarHome.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                                        apareceu = true;
+                                    } catch (TimeoutError error) {
+                                        apareceu = false;
+                                        throw new TimeoutError("Voltar para home não encontrado", error);
+                                    }
+
+                                    if (apareceu) {
+                                        System.out.println(voltarHome.count());
+                                        voltarHome.click();
+                                    }
+
+                                    try {
+                                        obraRelatorio.waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                                        apareceu = true;
+                                    } catch (TimeoutError error) {
+                                        apareceu = false;
+                                        throw new TimeoutError("Obra não encontrada.", error);
+                                    }
+
+                                    if (apareceu) {
+                                        obraRelatorio.click();
+
+                                        try {
+                                            obraLocator.first().waitFor(new Locator.WaitForOptions().setTimeout(25_000));
+                                            apareceu = true;
+                                        } catch (TimeoutError error) {
+                                            apareceu = false;
+                                            throw new TimeoutError("Card da obra não localizado.", error);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
