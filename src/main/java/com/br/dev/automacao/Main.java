@@ -1,5 +1,7 @@
 package com.br.dev.automacao;
 
+import com.br.dev.automacao.cfobras.login.CFObrasLogin;
+import com.br.dev.automacao.cfobras.relatorio.ImportarRelatorioObra;
 import com.br.dev.automacao.excel.DownloadRelatorio;
 import com.br.dev.automacao.navegador.PerfilChrome;
 import com.br.dev.automacao.prevision.login.PrevisionLogin;
@@ -14,16 +16,25 @@ public class Main {
         PrevisionLogin previsionLogin = new PrevisionLogin();
         ExportarRelatorioObra exportarRelatorio = new ExportarRelatorioObra();
         DownloadRelatorio relatorio = new DownloadRelatorio();
+        CFObrasLogin cfObrasLogin = new CFObrasLogin();
+        ImportarRelatorioObra importarRelatorioObra = new ImportarRelatorioObra();
+
         Playwright playwright = Playwright.create();
         BrowserContext contexto = perfilChrome.abrirChrome(playwright);
 
         Page aba = contexto.pages().getFirst();
         String urlPrevision = System.getenv("PREVISION_URL");
-        String email = System.getenv("EMAIL_PREVISION");
-        String senha = System.getenv("SENHA_PREVISION");
+        String emailPrevision = System.getenv("EMAIL_PREVISION");
+        String senhaPrevision = System.getenv("SENHA_PREVISION");
+
+        String urlCF = System.getenv("CF_URL");
+        String emailCF = System.getenv("EMAIL_CF");
+        String senhaCF = System.getenv("SENHA_CF");
 
         relatorio.excluirArquivos();
-        previsionLogin.entrarPrevision(aba, urlPrevision, email, senha);
+        previsionLogin.entrarPrevision(aba, urlPrevision, emailPrevision, senhaPrevision);
         exportarRelatorio.abrirRelatorio(aba);
+        cfObrasLogin.entrarCF(aba, urlCF, emailCF, senhaCF);
+        importarRelatorioObra.importar(aba);
     }
 }
