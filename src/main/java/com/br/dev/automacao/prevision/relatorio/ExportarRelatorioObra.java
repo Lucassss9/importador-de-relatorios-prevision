@@ -53,6 +53,7 @@ public class ExportarRelatorioObra {
 
                 while (iterator.hasNext()) {
                     Locator obra = iterator.next();
+                    String nomeObra = obra.innerText().split(" - ", 3)[2].toUpperCase();
                     obra.click();
 
                     try {
@@ -96,7 +97,7 @@ public class ExportarRelatorioObra {
                                 ajustarCaixa(aba, "Custo vinculado", true);
 
                                 Download download = aba.waitForDownload(() -> botaoExportar.click());
-                                Path destino = downloadRelatorio.pastaParaArquivos().resolve(download.suggestedFilename());
+                                Path destino = downloadRelatorio.pastaParaArquivos().resolve(nomeObra + ".xlsx");
                                 download.saveAs(destino);
 
                                 if (iterator.hasNext()) {
@@ -112,7 +113,6 @@ public class ExportarRelatorioObra {
                                     }
 
                                     if (apareceu) {
-                                        System.out.println(voltarHome.count());
                                         voltarHome.click();
                                     }
 
