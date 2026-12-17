@@ -1,7 +1,7 @@
 package com.br.dev.automacao;
 
-import com.br.dev.automacao.cfobras.login.CFObrasLogin;
-import com.br.dev.automacao.cfobras.relatorio.ImportarRelatorioObra;
+import com.br.dev.automacao.cfobras.login.CFObrasLoginHttp;
+import com.br.dev.automacao.cfobras.relatorio.ImportarRelatorioObraHttp;
 import com.br.dev.automacao.excel.DownloadRelatorio;
 import com.br.dev.automacao.navegador.PerfilChrome;
 import com.br.dev.automacao.prevision.login.PrevisionLogin;
@@ -10,31 +10,42 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 
+import java.nio.file.Path;
+import java.util.List;
+
 public class Main {
     public static void main(String[] args) {
-        PerfilChrome perfilChrome = new PerfilChrome();
-        PrevisionLogin previsionLogin = new PrevisionLogin();
-        ExportarRelatorioObra exportarRelatorio = new ExportarRelatorioObra();
-        DownloadRelatorio relatorio = new DownloadRelatorio();
-        CFObrasLogin cfObrasLogin = new CFObrasLogin();
-        ImportarRelatorioObra importarRelatorioObra = new ImportarRelatorioObra();
+        if (args.length != 0) {
+            throw new IllegalArgumentException("Execute sem argumentos enquanto o endpoint de importação está pendente.");
+        }
 
-        Playwright playwright = Playwright.create();
-        BrowserContext contexto = perfilChrome.abrirChrome(playwright);
+        List<Path> arquivos = baixar(new DownloadRelatorio());
+        if (arquivos.isEmpty()) {
+            throw new IllegalStateException("Nenhum relatório .xlsx foi baixado do Prevision.");
+        }
+        for (Path arquivo : arquivos) {
+            System.out.println("Relatório baixado: " + arquivo.getFileName());
+        }
 
-        Page aba = contexto.pages().getFirst();
-        String urlPrevision = System.getenv("PREVISION_URL");
-        String emailPrevision = System.getenv("EMAIL_PREVISION");
-        String senhaPrevision = System.getenv("SENHA_PREVISION");
+        String idToken = new CFObrasLoginHttp().entrarCF(
+                System.getenv("API_KEY_FIREBASE"), System.getenv("EMAIL_CF"), System.getenv("SENHA_CF"));
+        ImportarRelatorioObraHttp consulta = new ImportarRelatorioObraHttp();
+        for (ImportarRelatorioObraHttp.Obra obra : consulta.listarObras(idToken)) {
+            System.out.printf("%s (%s)%n", obra.nome(), obra.id());
+        }
+    }
 
-        String urlCF = System.getenv("CF_URL");
-        String emailCF = System.getenv("EMAIL_CF");
-        String senhaCF = System.getenv("SENHA_CF");
-
+    private static List<Path> baixar(DownloadRelatorio relatorio) {
+        relatorio.pastaParaArquivos();
         relatorio.excluirArquivos();
-        previsionLogin.entrarPrevision(aba, urlPrevision, emailPrevision, senhaPrevision);
-        exportarRelatorio.abrirRelatorio(aba);
-        cfObrasLogin.entrarCF(aba, urlCF, emailCF, senhaCF);
-        importarRelatorioObra.importar(aba);
+
+        PerfilChrome perfilChrome = new PerfilChrome();
+        try (Playwright playwright = Playwright.create();
+             BrowserContext contexto = perfilChrome.abrirChrome(playwright)) {
+            Page aba = contexto.pages().getFirst();
+            new PrevisionLogin().entrarPrevision(aba, System.getenv("PREVISION_URL"),
+                    System.getenv("EMAIL_PREVISION"), System.getenv("SENHA_PREVISION"));
+            return new ExportarRelatorioObra().abrirRelatorio(aba);
+        }
     }
 }

@@ -8,11 +8,13 @@ import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.AriaRole;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
 public class ExportarRelatorioObra {
-    public void abrirRelatorio(Page aba) {
+    public List<Path> abrirRelatorio(Page aba) {
+        List<Path> relatorios = new ArrayList<>();
         DownloadRelatorio downloadRelatorio = new DownloadRelatorio();
 
         boolean apareceu;
@@ -99,6 +101,7 @@ public class ExportarRelatorioObra {
                                 Download download = aba.waitForDownload(() -> botaoExportar.click());
                                 Path destino = downloadRelatorio.pastaParaArquivos().resolve(nomeObra + ".xlsx");
                                 download.saveAs(destino);
+                                relatorios.add(destino);
 
                                 if (iterator.hasNext()) {
                                     botaoVoltar.click();
@@ -142,6 +145,7 @@ public class ExportarRelatorioObra {
                 }
             }
         }
+        return List.copyOf(relatorios);
     }
 
     private void ajustarCaixa(Page aba, String nome, boolean marcar) {
