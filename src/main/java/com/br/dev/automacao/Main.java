@@ -16,7 +16,7 @@ import java.util.List;
 public class Main {
     public static void main(String[] args) {
         if (args.length != 0) {
-            throw new IllegalArgumentException("Execute sem argumentos enquanto o endpoint de importação está pendente.");
+            throw new IllegalArgumentException("Execute sem argumentos.");
         }
 
         List<Path> arquivos = baixar(new DownloadRelatorio());
@@ -27,12 +27,9 @@ public class Main {
             System.out.println("Relatório baixado: " + arquivo.getFileName());
         }
 
-        String idToken = new CFObrasLoginHttp().entrarCF(
+        CFObrasLoginHttp.Sessao sessao = new CFObrasLoginHttp().iniciarSessao(
                 System.getenv("API_KEY_FIREBASE"), System.getenv("EMAIL_CF"), System.getenv("SENHA_CF"));
-        ImportarRelatorioObraHttp consulta = new ImportarRelatorioObraHttp();
-        for (ImportarRelatorioObraHttp.Obra obra : consulta.listarObras(idToken)) {
-            System.out.printf("%s (%s)%n", obra.nome(), obra.id());
-        }
+        new ImportarRelatorioObraHttp().importar(arquivos, sessao);
     }
 
     private static List<Path> baixar(DownloadRelatorio relatorio) {
